@@ -59,20 +59,18 @@ Make Minecraft melee combat stop being "swing at air, subtract a fixed number" �
 
 ## ⚙️ 3. System Overview
 
-### 3.1 Six-Tier Grades and Cross-Tier Suppression `[New in v2.0]`
+### 3.1 Six-Tier Grades and Cross-Tier Durability `[New in v2.0]`
 
 **Order (weakest to strongest)**: Tier 3 → Tier 2 → Tier 1 → Semi-Special → Special → **Apex**
 
-**Four rules:**
-
 | # | Rule |
 | :---: | :--- |
-| 1 | **Cross-tier: only the higher-grade side gains a damage multiplier** — one-way, never mutual |
+| 1 | **Cross-tier: only the higher-grade side's domain durability gains a fixed multiplier** — per-block shell HP and the total pool scale together |
 | 2 | The multiplier is **fixed** and does not stack by tier gap (one tier apart = three tiers apart) |
 | 3 | Judgment considers only the opponent's **highest grade**, not party composition |
-| 4 | The suppressed side receives **no damage compensation**, only **mechanic compensation** (see 3.7) |
+| 4 | **This is not a damage bonus** — the gap reads as "you cannot break my domain," not "I hit you harder" |
 
-> **Intent**: A grade gap should produce *pressure*, not *certainty of loss*. Suppression boosts damage; it never removes the means to come back.
+> Damage-side handling is a separate mechanic (see 3.7): the suppressed side's technique damage is cut, while its melee crit chance rises sharply.
 
 ### 3.2 Three Damage Channels and the Resolution Pipeline `[New in v2.0]`
 
@@ -124,8 +122,8 @@ Hit Validity → Grade Multiplier → Energy Efficiency → Additive Modifiers �
 
 | Counter | Principle |
 | :--- | :--- |
-| **Domain** | Sure-hit bypasses validity |
-| **Amplification** | Continuous cost buys brief exemption |
+| **Domain** | Once expanded, **techniques fail inside the domain** — the technique sustaining the field loses power and the field collapses; domain damage is also sure-hit and cannot be evaded |
+| **Amplification** | Continuous cost **neutralizes** the field for the user |
 | **Close-range melee** | The field briefly fails during mode switches and attacks |
 
 ### 3.4 Repulsion Mode and Phase Crush `[New in v2.0]`
@@ -149,14 +147,13 @@ Hit Validity → Grade Multiplier → Energy Efficiency → Additive Modifiers �
 
 | Item | Rule |
 | :--- | :--- |
-| **Price** | Expansion **forces Burnout**; no further expansion during Burnout |
-| **No extension** | Burnout cannot be extended or renewed — there is no such mechanic |
-| **Techniques inside** | **All disabled**; melee only |
+| **Price** | Expansion **forces Burnout**: no techniques during Burnout, and **the domain cannot be expanded again** |
+| **Inside the domain** | **Techniques fail there as well** — for anyone inside, including the caster. Those **outside** may still use techniques against the shell |
 | **Shell nature** | **Always solid; there is no pre-built door** — you must break through |
 | **Fracture** | Resolved per block; one attack can break at most one cross-section |
 | **Recovery** | Broken blocks **begin regrowing** after a few seconds; **recovery pauses while someone stands in the gap** |
 | **Path isolation** | Breaking blocks does not drain the domain pool; attacking the pool does not repair blocks |
-| **Breach** | Sustained output against the pool **from outside** |
+| **Breach** | Two routes: ① sustained output against the pool **from outside**; ② **attack the caster directly** — the domain collapses when the caster falls |
 
 **Why this rule matters:**
 
@@ -217,7 +214,7 @@ Hit Validity → Grade Multiplier → Energy Efficiency → Additive Modifiers �
 
 | Item | Rule |
 | :--- | :--- |
-| **Friendly fire** | Allies immune to the leader's domain environmental damage; leader's techniques deal largely halved damage |
+| **Friendly fire** | Allies immune to the leader's domain environmental damage; leader's techniques deal half damage |
 | **Clash exception** | Two overlapping domains **still trigger clash judgment, including between allies** |
 | **Difficulty lock** | Permanently set at character creation in single-player; servers require unanimous vote; unauthorized tampering is intercepted and logged |
 
@@ -245,7 +242,7 @@ Hit Validity → Grade Multiplier → Energy Efficiency → Additive Modifiers �
 
 | English | 中文 | Definition |
 | :--- | :--- | :--- |
-| **Cross-tier Suppression** | 等级压制 | Fixed one-way damage multiplier granted to the higher-grade side in a cross-tier duel. |
+| **Cross-tier Durability** | 跨级耐久 | Fixed multiplier on the higher-grade side's domain durability (shell and pool) in a cross-tier duel. |
 | **Damage Channel** | 伤害通道 | Where an instance of damage resolves: Shield / Body / Standard. |
 | **Infinite Approach Field** | 无限逼近场 | Close-range absolute defense: non-sure-hit damage is invalid; speed falls as distance closes. |
 | **Layered Deceleration** | 分层减速 | Distance-banded rule reducing entity and projectile speed. |
