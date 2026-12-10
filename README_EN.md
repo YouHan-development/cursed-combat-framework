@@ -1,26 +1,46 @@
-# [Project: Cursed Combat] Core Combat System Design Whitepaper (Public Edition)
+# [Project: Cursed Combat] Core Combat System Design Whitepaper
 
-> **Document Nature**: This is a design whitepaper, not a full implementation spec. Final values, formulas, and unreleased mechanics are being iterated internally.
-> **Project Status**: Design Locked — awaiting code implementation (targeted start: 2027).
-> **Engine / Platform**: Minecraft Forge 1.20.1
-> **Current Version**: v1.1.0-Public
+> **Document Nature**: This is a design whitepaper, not a full implementation spec. Complete values, formulas, and unreleased mechanics are iterated internally.
+> **Project Status**: **Design Locked + Code Started** (logic layer, from 2026-12)
+> **Engine / Platform**: Minecraft Forge 1.20.1 / Java 17
+> **Current Version**: v2.0.0-Public (2026-12-10)
+> **Dev Environment**: Workstation in place; logic-layer development does not require a discrete GPU
 > **Document License**: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-> **Code License**: Not yet released. Planned open-source license (e.g., MIT / GPL-3.0).
+> **Code License**: Not yet released. Planned open-source license (MIT / GPL-3.0, TBD)
 > **💬 Feedback**: [Submit an Issue or open a Discussion](../../issues)
 
-> **Terminology Note**: "Cursed Technique" is a generic term for supernatural skills in this framework, chosen for internal consistency. It does not refer to any specific copyrighted work.
+> **Terminology Note**
+> This document describes mechanics using **generic, type-level terms** such as "Domain", "Cursed Technique", "Binding Vow", and "Amplification". It **does not use the character names, signature-technique names, or plot content of any specific work.**
+> All values, naming, and implementations are original to this project; no unauthorized third-party art assets are included.
+> Readers familiar with the genre will recognize the design lineage from the mechanics alone — **this is intentional, not an oversight.**
+
+> **A Note on Numbers**
+> This document describes **mechanic shapes only**, not specific values. Full values live in the project's internal *Numeric Master Table*, which is the single source of truth, so that no two documents ever disagree on a number.
 
 ---
 
 ## 📌 1. Vision & Pillars
 
-### 1.1 Project Vision
-This project aims to break through the numerical bottlenecks and action limitations of Minecraft's native combat, delivering a hardcore action-RPG framework featuring **"high mobility, deep player-vs-player psychology, and zero hard damage caps."** We reject the brute-force balancing style of "damage cap" or "mutual one-shot" mechanics.
+### 1.1 One-Sentence Vision
 
-### 1.2 Core Design Pillars
-*   **Extreme Risk vs. Reward**: Through state machines of "Critical Hit," "Zone," "Overload," and "Binding Vows," the player is pushed to the edge between despair and burst power.
-*   **Closed-Loop Energy Economy**: Shield and energy pools are not just defense — they are the throttle for combat pacing (e.g., the "Exhaustion" and "Shield Break Protection" systems).
-*   **Spatial and Conceptual Rendering**: Using low-level vector math and collision detection, we recreate the pressure of "Absolute Defense" and "Domain Clash," compatible with the "Voxel Illusion" art style.
+Make Minecraft melee combat stop being "swing at air, subtract a fixed number" — and become a contest of **distance, validity of hit, and price paid**.
+
+### 1.2 Three Design Pillars
+
+| Pillar | In One Line | Where It Lives |
+| :--- | :--- | :--- |
+| **Risk Buys Damage** | The stronger the output, the harsher the price | Binding Vows, Overload, Burnout, Chanting |
+| **Energy Is Tempo** | The energy pool is not a health bar, it is a throttle | Energy Pool, Shield, Exhaustion |
+| **Space Is Rule** | Validity precedes presentation; spectacle comes from rules | Infinite Approach Field, Domain Shell |
+
+### 1.3 Four Things We Explicitly Reject
+
+| # | Rejected | Why |
+| :---: | :--- | :--- |
+| 1 | **Damage Caps** | A blanket numeric ceiling erases all design space |
+| 2 | **Mutual One-Shots** | Combat degenerates into who finishes their combo first |
+| 3 | **Standing Still to Cast** | Combat without movement or hit validity is just an animation |
+| 4 | **Grade Inconsistency** | If values differ within the same tier, players cannot form expectations |
 
 ---
 
@@ -28,135 +48,261 @@ This project aims to break through the numerical bottlenecks and action limitati
 
 | Version | Change Summary | Design Status | Code Status |
 | :--- | :--- | :--- | :--- |
-| **v1.1.0-Public** | Introduced Binding Vows, Party/Alliance system, and Body Cultivation attack-speed growth; reworked Overload judgment; fully desensitized. | Locked | Not Started |
-| **v0.6.3-Fix** | Fixed document consistency; completed protection rules and boundary conditions. | Designed | Not Started |
-| **v0.1.0** | Established base damage and energy efficiency framework. | To Be Validated | Not Started |
+| **v2.0.0-Public** | Added: six-tier grade system with cross-tier suppression; Infinite Approach Field (layered deceleration / repulsion mode / phase crush); destructible domain shell; three-channel damage pipeline. Project status changed to "Code Started". | Locked | **Logic layer in progress** |
+| **v1.1.0-Public** | Introduced Binding Vows, party/alliance system, body-cultivation attack-speed growth; reworked Overload judgment; fully desensitized. | Locked | Not started |
+| **v0.6.3-Fix** | Fixed document consistency; completed protection rules and boundary conditions. | Designed | Not started |
+| **v0.1.0** | Established base damage and energy-efficiency framework. | To be validated | Not started |
 
-*Note: "Design Complete" ≠ "Implemented." The project is currently in a design-frozen state; actual coding begins once hardware is ready.*
+> **Note**: "Design complete" ≠ "implemented." Since v2.0.0, the logic layer (pure Java, engine-agnostic) has entered development; engine integration follows as the environment comes online.
 
 ---
 
 ## ⚙️ 3. System Overview
 
-### 3.1 Combat Motion, Lock-on, and Physical Feedback `[Public]`
-*   **Design Principle**: Compensate for vanilla combat's motion weakness by introducing fighting-game-grade tactical movement and physical impact feel.
-*   **Motion Framework**: Target lock-on, side dodge, backstep, and forward dash — all bound to high-responsiveness input commands (internally stress-tested).
-*   **Physical Feedback**: Includes physical knockback on heavy-kill blows, collision volume feedback, and unique VFX.
-*   **Body Cultivation**: Players start with low attack speed. Through dedicated training to strengthen the body, higher base attack-speed tiers can be unlocked.
-*   *(Note: Displacement distance, collision volume, and chunk-loading risk of physical knockback are pending internal technical research.)*
+### 3.1 Six-Tier Grades and Cross-Tier Suppression `[New in v2.0]`
 
-### 3.2 Energy System and Damage Resolution Priority `[Public]`
-*   **Design Principle**: A multi-tier "Energy Efficiency" system that dynamically alters shield recovery speed.
-*   **Guard-Break and Anti-Unexpected-Death**: Shield break causes a brief stagger window that also blocks recovery. To prevent "cliff-edge sudden death," a **Shield Break Overflow Protection** mechanic is included.
-    *   *Disclosable Boundary*: Overflow protection has independent calculation priority (unaffected by any other mechanic or multiplier) and a single-event overflow cap, preventing "high-frequency multi-hit instant-kill." True Damage ignores this reduction.
-*   **Damage Priority Tree**: A strict defense-stripping pipeline (Energy Shield → Special Artifact Shield → Body HP). High-tier Cursed Techniques with True Damage have the highest penetration priority, directly hitting the body.
-*   **Desperate Resonance (Weakling's Wail)**: When the energy pool gap is extreme (level suppression), the weaker side's Cursed Technique damage is severely reduced. As mechanical compensation, the weaker side's melee critical chance skyrockets under despair, accompanied by a unique wailing SFX — encouraging them to abandon ranged spell-slinging and risk melee for a comeback.
+**Order (weakest to strongest)**: Tier 3 → Tier 2 → Tier 1 → Semi-Special → Special → **Apex**
 
-### 3.3 Critical Hit Mechanism (Melee-Exclusive) `[Public]`
-*   **Design Principle**: Triggered only by melee strikes, consuming specific energy. We abandon pure RNG and introduce **Pseudo-Random Distribution (PRD)** — guaranteeing a trigger within a fixed number of punches, optimizing the player's flow experience (the mental state the "Zone" mechanic is named after).
-*   **Zone State**: On a crit, there is a chance to enter "Zone." During Zone, crit chance spikes dramatically and dynamically shifts with combo count (the higher the combo, the harder the next trigger — preventing infinite chains).
-*   **Permanent Growth**: Crits not only restore status but also permanently and slightly raise the player's base damage ceiling on the stat panel (hard-capped).
+**Four rules:**
 
-### 3.4 High-Pressure Gambit: Overload and Brain Damage `[Public]`
-*   **Design Principle**: Releasing an ultimate skill (Domain Expansion) always comes with a penalty (technique lockdown). Players may spend resources to force-repair and shorten the penalty, but face an extremely high "Overload (Brain Damage)" risk.
-*   **Overload Penalty**: When overloaded, regular output drops drastically, techniques are sealed, and an intermittent "body loss-of-control" state is triggered (e.g., action interruption, forced camera shift).
-*   **Desperate Counterattack**: As compensation, the melee critical threshold during Overload is greatly loosened. If the player successfully enters "Zone" during Overload, a half-effective "Incomplete Healing" is unlocked, and Overload duration is greatly shortened.
-*   *Disclosable Boundary*: A brief "weakness backlash" window exists after Overload is lifted — currently undergoing internal balance validation.
+| # | Rule |
+| :---: | :--- |
+| 1 | **Cross-tier: only the higher-grade side gains a damage multiplier** — one-way, never mutual |
+| 2 | The multiplier is **fixed** and does not stack by tier gap (one tier apart = three tiers apart) |
+| 3 | Judgment considers only the opponent's **highest grade**, not party composition |
+| 4 | The suppressed side receives **no damage compensation**, only **mechanic compensation** (see 3.7) |
 
-### 3.5 Domain Clash and Counter-Mechanics `[Public]`
-*   **Design Principle**: Domain Expansion has an extremely high energy threshold. When multiple domains overlap, judgment follows the "spatial priority" rule (same tier: broader range wins; cross-tier: composite stats are compared).
-*   **Counters**: High-level mechanisms such as "Domain Amplification" and "Simple Domain" allow the player to spend resources continuously to briefly gain exemption within an enemy domain and cancel its sure-hit effects.
-*   **Adaptation Mechanic**: Special artifacts with "Analytical Adaptation" can dynamically acquire resistance by enduring specific attack types or control, until full immunity is achieved (must guard against high-frequency damage that forcibly shatters the adaptation core).
+> **Intent**: A grade gap should produce *pressure*, not *certainty of loss*. Suppression boosts damage; it never removes the means to come back.
 
-### 3.6 Cursed Technique Framework: Technique Disclosure and Binding Vows `[Public]`
-*   **Tiering**: Categorized into single-target sure-hit bursts, area slashes, composite ultimates, and absolute defense.
-*   **True Damage**: Skills with extremely high energy cost come with unstoppable True Damage (shield-piercing, ignores defense mechanics).
-*   **Chant Wind-up**: High-tier techniques require long chanting. During chanting, movement speed drops drastically and non-True Damage taken is reduced. Excessive True Damage taken will interrupt the chant and lose part of the energy cost.
-*   **🔥 Core Gambit: The Binding Vow System**
-    *   **Design Principle**: Exploit your own weaknesses for extreme numerical burst.
-    *   **Technique Disclosure**: Deliberately reveal your chant progress to the enemy for increased damage on that technique.
-    *   **Blood Feud**: Death-lock a single target for extra damage to them — but drastically reduced damage to all other enemies.
-    *   **World's Despised**: Permanently forfeit party play and trigger all-faction NPC hostility, in exchange for a high all-damage bonus when alone.
-    *   **Desperate Gambit**: Sacrifice chanting speed (double wind-up) for a doubled damage multiplier on the next specific technique.
-    *   *Cost and Stacking*: Multiple vows can be taken simultaneously with stacking returns. Forcibly canceling a vow permanently deducts max HP and energy ceiling.
+### 3.2 Three Damage Channels and the Resolution Pipeline `[New in v2.0]`
 
-### 3.7 High-Tier Artifacts and Special Counters `[Experimental / TBD]`
-*   **Multi-state Summoning System**: Currently in early proof-of-concept; will be publicly detailed after AI pathfinding and performance validation.
-*   **Deep Possession System**:
-    *   **Parasitism and Price**: Special artifacts gradually parasitize the player. The parasite fights for control at specific moments, forcing HP loss.
-    *   **Ultimate Crisis**: At the threshold, the body is forcibly seized — the player is pulled into an isolated space, all techniques sealed.
-    *   **Life-and-Death Rescue**: In multiplayer, teammates must defeat the AI host; in single-player, a high price must be paid to reclaim the body.
-*   *(Note: Involves deep network sync and low-level state locking — pending network/single-player performance validation.)*
+**Every instance of damage resolves through exactly one of three channels:**
 
-### 3.8 Dynamic Difficulty, Party Factions, and Voice System `[Core System]`
-*   **Difficulty Lock**: Permanently set at character creation in single-player; on servers, requires a unanimous vote (ties broken by server owner); except via server console, unauthorized difficulty-tampering commands are intercepted and logged.
-*   **Party System**: Party panel supported. Teammates gain immunity to the party leader's own-domain environmental damage and take largely halved damage from the leader's techniques (preventing friendly fire). However, when two domains collide, the clash judgment still triggers.
-*   **Emotional Burst System (Decibel Sync)**: During combat, through an external device or microphone, detect the player's environmental volume peak. High roars during hard fights or frenzied states slightly raise melee critical probability (core tech only does decibel threshold detection, no complex speech recognition).
+| Channel | Deducts From | Overflow |
+| :--- | :--- | :--- |
+| **Shield Channel** | Shield only | **Discarded**, never converted to HP |
+| **Body Channel (True Damage)** | HP only | Applied in full |
+| **Standard Channel** | Shield first, remainder to HP | **Converted** to HP damage |
+
+**Pipeline (public order):**
+
+```
+Hit Validity → Grade Multiplier → Energy Efficiency → Additive Modifiers → Channel Split → Clamp → Return Result
+```
+
+**Three non-negotiable principles:**
+
+| # | Principle | Meaning |
+| :---: | :--- | :--- |
+| 1 | **Order is rule** | Same numbers, different order, different result. Changing order changes the game |
+| 2 | **Compute is not apply** | "Calculate damage" and "modify health" are separate actions |
+| 3 | **Single entry point** | Every technique, melee hit, and domain effect passes through one resolver. Adding a technique never touches the pipeline |
+
+### 3.3 Infinite Approach Field (Absolute Defense) `[New in v2.0]`
+
+**Principle: it is not "reduced damage" — it is "never arrives."**
+
+| Item | Rule |
+| :--- | :--- |
+| **Range** | **Fixed sphere, no tiers, not player-adjustable** |
+| **Non-sure-hit damage** | **Invalid entirely** — validity fails, this is not a numeric reduction |
+| **Sure-hit source** | **Domain only** (techniques themselves carry no sure-hit property) |
+| **Projectiles** | Same rule as entities; the caster's own techniques are exempt |
+| **Deceleration** | Layered: speed multiplier drops in tiers as distance closes, reaching zero at contact |
+| **Upkeep** | Extremely high; a typical sorcerer sustains it for only a dozen-odd seconds |
+| **Innate gift** | A very few sorcerers can compress upkeep to a fraction of normal, making it near-permanent |
+| **Exhaustion** | Auto-deactivates + brief stagger |
+| **Visuals** | Near-transparent; **no space-distortion shaders** (performance and compatibility) |
+| **Anti-clipping** | Entities in contact are slowly pushed outward on a fixed cycle |
+
+**Why deceleration alone cannot stop melee:**
+
+> Monster hitboxes are generally larger than one block. Deceleration only makes them *look* slow; it does not stop contact.
+> **The actual rule is "the hit is invalid." Deceleration is presentation-layer support.**
+
+**Three counters (all required):**
+
+| Counter | Principle |
+| :--- | :--- |
+| **Domain** | Sure-hit bypasses validity |
+| **Amplification** | Continuous cost buys brief exemption |
+| **Close-range melee** | The field briefly fails during mode switches and attacks |
+
+### 3.4 Repulsion Mode and Phase Crush `[New in v2.0]`
+
+**A mode mutually exclusive with the default — trading defense for space.**
+
+| Item | Rule |
+| :--- | :--- |
+| **Switch** | Exclusive with default mode; has wind-up and recovery, during which **the field also fails** — this is the opponent's window |
+| **Push force** | Decays with distance: the closer, the harder the push |
+| **Crush trigger** | Triggered when the pushed entity has **solid blocks directly behind it** |
+| **Crush damage** | **True damage**, ignores armor, resolved on a fixed cycle |
+| **Cost** | Same as default mode; crushing costs no extra |
+| **Counter** | Standing in the open only gets you pushed away; Amplification or a Domain breaks it |
+
+> **Emergent balance**: push force decays with distance while cost accumulates over time. The two curves intersect and produce a natural "stalemate distance" — discovered by players, not tuned by hand.
+
+### 3.5 Domain Expansion and the Destructible Shell `[New in v2.0]`
+
+**The domain is this mod's signature, and the core of its inside/outside asymmetry.**
+
+| Item | Rule |
+| :--- | :--- |
+| **Price** | Expansion **forces Burnout**; no further expansion during Burnout |
+| **No extension** | Burnout cannot be extended or renewed — there is no such mechanic |
+| **Techniques inside** | **All disabled**; melee only |
+| **Shell nature** | **Always solid; there is no pre-built door** — you must break through |
+| **Fracture** | Resolved per block; one attack can break at most one cross-section |
+| **Recovery** | Broken blocks **begin regrowing** after a few seconds; **recovery pauses while someone stands in the gap** |
+| **Path isolation** | Breaking blocks does not drain the domain pool; attacking the pool does not repair blocks |
+| **Breach** | Sustained output against the pool **from outside** |
+
+**Why this rule matters:**
+
+> **Someone entering from outside can cut through with techniques. Someone sealed inside can only use their body.**
+> The same domain runs two different rule sets for the two sides. This is the most asymmetric design in the entire mod.
+
+### 3.6 Domain Clash and Counters `[Public]`
+
+| Item | Rule |
+| :--- | :--- |
+| **Overlap** | Multiple overlapping domains resolve by spatial priority |
+| **Clash form** | Both sides **drain and decay simultaneously** — a two-way countdown |
+| **Source of spectacle** | Not VFX, but "two shells crushing each other while two clocks run" |
+| **Counters** | Domain Amplification (continuous cost for exemption + sure-hit negation), Simple Domain |
+
+### 3.7 Melee, Criticals, and Underdog Compensation `[Public]`
+
+| Item | Rule |
+| :--- | :--- |
+| **Criticals** | Melee only; pseudo-random distribution (PRD) guarantees a trigger within a fixed number of punches |
+| **Zone** | Chance to enter after a crit; the higher the combo, the harder the next trigger (anti-infinite-chain) |
+| **Permanent growth** | Criticals permanently raise base damage slightly, hard-capped |
+| **Attack speed** | Starts slow; higher tiers unlocked through dedicated training |
+| **Underdog** | When suppressed by grade, technique damage is cut — but **melee crit chance rises sharply**, with a signature SFX |
+
+> **Intent**: Translate "I cannot win" into "there is another way," not "my numbers are too low, give up."
+
+### 3.8 Technique Framework: Tiers, True Damage, Binding Vows `[Public]`
+
+**Four forms**: single-target sure-hit burst / area slash / composite ultimate / absolute defense
+
+| Item | Rule |
+| :--- | :--- |
+| **True damage** | High-cost techniques carry shield-piercing true damage (Body channel) |
+| **Chant wind-up** | High-tier techniques require long chanting; movement drops sharply, non-true damage reduced |
+| **Interrupt** | Excessive true damage interrupts the chant and forfeits part of the cost |
+| **Binding Vows** | Deliberately expose weaknesses for numeric burst; stackable; forced cancellation permanently deducts ceilings |
+
+**Four public vow forms:**
+
+| Form | Cost | Gain |
+| :--- | :--- | :--- |
+| **Technique Disclosure** | Reveal chant progress | Higher damage on that technique |
+| **Blood Feud** | Death-lock one target; sharply reduced damage to all others | Bonus damage to that target |
+| **World's Despised** | Permanently forfeit partying; all factions hostile | All-damage bonus when alone |
+| **Desperate Gambit** | Chant speed sharply reduced | Next designated technique's multiplier doubled |
+
+### 3.9 Motion, Displacement, Physical Feedback `[Public]`
+
+| Item | Content |
+| :--- | :--- |
+| **Lock-on** | Target lock with side dodge / backstep / forward dash |
+| **Responsiveness** | High-response input; actions do not queue (no mashing for miracles) |
+| **Feedback** | Heavy-hit knockback, collision-volume feedback, dedicated VFX |
+| **Melee window** | The field briefly fails while attacking — the opponent's only melee entry |
+
+### 3.10 Parties and Multiplayer `[Core System]`
+
+| Item | Rule |
+| :--- | :--- |
+| **Friendly fire** | Allies immune to the leader's domain environmental damage; leader's techniques deal largely halved damage |
+| **Clash exception** | Two overlapping domains **still trigger clash judgment, including between allies** |
+| **Difficulty lock** | Permanently set at character creation in single-player; servers require unanimous vote; unauthorized tampering is intercepted and logged |
 
 ---
 
-## 📊 4. Core State Machine Overview
+## 📊 4. State Machine Overview
 
-| State | Trigger | Duration / Clear | Mutual Exclusion / Interaction | Visibility |
+| State | Trigger | Duration / Clear | Mutual Exclusion | Visibility |
 | :--- | :--- | :--- | :--- | :--- |
-| **Zone** | Probability after crit | Brief; maintained by combo | Overrides regular crit rate while active | Public |
-| **Exhaustion** | Energy consumption threshold reached | Several seconds | Shield takes extra damage; True Damage up | Public |
-| **Burnout** | Forced on Domain Expansion release | Several minutes | Seals techniques and domain | Public |
-| **Overload** | Probability on force-repair of Burnout | Extended | Interacts with Zone; seals high-damage skills; triggers loss of control | Public |
-| **Shield Break Protection** | Instant of shield shatter | Very short window (with internal CD) | Independent calculation priority; anti-sudden-death | Public |
-| **Binding Vow State** | Pre-combat active covenant | Permanent / removal on death | Alters global damage multipliers; restricts partying or interaction | Public |
+| **Zone** | Chance after a crit | Brief; sustained by combo | Overrides regular crit rate | Public |
+| **Exhaustion** | Energy consumption threshold | Several seconds | Shield takes extra damage | Public |
+| **Burnout** | Forced by domain expansion | Minutes | **Seals techniques and domains** | Public |
+| **Overload** | Chance on forced Burnout repair | Extended | Interacts with Zone; causes loss of control | Public |
+| **Shield Break Protection** | Instant of shield shatter | Very short (internal CD) | Independent priority; anti-sudden-death | Public |
+| **Binding Vow** | Pre-combat covenant | Permanent / cleared on death | Alters global multipliers; restricts partying | Public |
+| **Domain Active** | Successful expansion | Fixed duration | **Techniques disabled; melee only** | Public |
+| **Amplifying** | Manually activated | Drains until exhausted | Immune to sure-hit; techniques restricted | Public |
+| **Stagger** | Energy depleted / domain collapse | Very short | Cannot act | Public |
 
-*Note: Specific values, state-machine thresholds, and exclusion priorities are internal core confidentiality; omitted in public edition.*
+> Exact seconds, thresholds, and exclusion priorities are internal values, omitted from the public edition (see the Numeric Master Table).
 
 ---
 
 ## 📖 5. Terminology
 
-| Term | English | Definition |
+| English | 中文 | Definition |
 | :--- | :--- | :--- |
-| **心流 (Xinliu)** | Zone State | Overloaded combat state triggered by high-frequency crits; drastically boosts short-time output. |
-| **伪随机保底 (Weisuiji baodi)** | PRD (Pseudo-Random Distribution) | A probability-increasing algorithm avoiding extreme "unlucky" experiences common with pure RNG. |
-| **绝境共鸣 (Juejing gongming)** | Desperate Resonance | A passive triggered when energy-suppressed; sacrifices technique power for a spike in melee crit chance. |
-| **过载 (Guozai)** | Overload | Brain over-capacity state caused by forced repair of Burnout. |
-| **领域展延 (Lingyu zhanyan)** | Domain Amplification | High-tier counter; consumes resources to briefly gain exemption within an enemy domain and cancel its sure-hit effects. |
-| **破盾溢出保护 (Podun yichu baohu)** | Shield Break Overflow Protection | Anti-sudden-death mechanic that reduces and caps overflow damage on shield break. |
-| **束缚 (Shufu)** | Binding Vows | A covenant system trading self-imposed weaknesses for high output. |
-| **拼死一搏 (Pinsi yibo)** | Desperate Gambit | A vow: sacrifice chant speed for a single devastating burst. |
+| **Cross-tier Suppression** | 等级压制 | Fixed one-way damage multiplier granted to the higher-grade side in a cross-tier duel. |
+| **Damage Channel** | 伤害通道 | Where an instance of damage resolves: Shield / Body / Standard. |
+| **Infinite Approach Field** | 无限逼近场 | Close-range absolute defense: non-sure-hit damage is invalid; speed falls as distance closes. |
+| **Layered Deceleration** | 分层减速 | Distance-banded rule reducing entity and projectile speed. |
+| **Phase Crush** | 相位挤压 | True damage triggered when repulsion pins a target against solid blocks. |
+| **Destructible Shell** | 可破坏外壳 | A domain shell is always solid; it must be broken block by block and regrows over time. |
+| **Domain Breach** | 破域 | Sustained outside output against the domain pool to break through. |
+| **Zone State** | 心流 | Overloaded combat state from frequent criticals; large short-term output boost. |
+| **PRD** | 伪随机保底 | Pseudo-random distribution; probability ramps to avoid extreme unlucky streaks. |
+| **Exhaustion** | 疲弱期 | Brief weakened window after crossing an energy-consumption threshold. |
+| **Burnout** | 熔断 | Forced lockdown after domain expansion; cannot be renewed. |
+| **Overload** | 过载 | Brain over-capacity state caused by forcibly repairing Burnout. |
+| **Shield Break Overflow Protection** | 破盾溢出保护 | Anti-sudden-death mechanic that attenuates and caps overflow damage on shield break. |
+| **Binding Vows** | 束缚 | Covenant system trading self-imposed weakness for high output. |
+| **Domain Amplification** | 领域展延 | Continuous-cost counter granting domain exemption and sure-hit negation. |
+| **Underdog Compensation** | 弱者机制 | When grade-suppressed, techniques weaken but melee crit chance rises sharply. |
 
 ---
 
 ## 🗺️ 6. Roadmap
 
-*Aligned with revision history. The project is currently in design-frozen state, not yet in actual code development.*
+| Phase | Content | Status |
+| :--- | :--- | :--- |
+| **Phase 1 · Design Lock** | Mechanics and values locked (v2.0.0); whitepaper published; environment ready | ✅ **Done** |
+| **Phase 2 · Logic Layer (pure Java)** | Damage pipeline, grade rules, energy pool, domain state machine, deceleration function, AI state enum | 🔄 **In progress** |
+| **Phase 3 · Engine Integration** | Capability, stat binding, events, network sync, UI rendering | ⏳ Pending |
+| **Phase 4 · Presentation** | Particles, damage numbers, SFX, motion system | ⏳ Pending |
+| **Phase 5 · High-tier Gambits** | Domain clash, Amplification, Binding Vows, AI opponents | ⏳ Pending |
 
-*   **Phase 1: Concept Design & Environment Setup (Current)**
-    *   [x] Concept, internal numeric/Lore freeze (v1.1.0)
-    *   [x] Publish design whitepaper
-    *   [ ] Set up Forge dev environment (pending hardware)
-*   **Phase 2: Low-level Framework & White-box Prototype (Not Started)**
-    *   [ ] Set up Capability, implement base stat binding and UI rendering
-    *   [ ] Implement melee crit calculation and PRD
-*   **Phase 3: Core Motion & Network Sync (Not Started)**
-    *   [ ] Tactical motion system + basic techniques (slash, gravity/repulsion)
-*   **Phase 4: High-Tier Gambit & Domain Implementation (Not Started)**
-    *   [ ] Domain clash collision detection + Amplification system
-    *   [ ] Binding Vow system implementation
+**Public milestones:**
+
+| Milestone | Criteria | Target |
+| :--- | :--- | :--- |
+| **M1** | Environment runs; can enter the game | 2026-12 |
+| **M2** | First technique deals expected damage | 2027-Q1 |
+| **M3** | 0.5 public demo (techniques + field + counters) | 2027-Q1 ~ Q2 |
+| **M4** | 0.7 domain clash + fightable AI opponent | 2027 H2 |
 
 ---
 
 ## ⚠️ 7. Known Issues & TBD
 
-*   **[TBD]** Collision box handling for motion actions on complex terrain (pending collision validation).
-*   **[TBD]** Server TPS stress test on large-scale Domain expansion and terrain destruction.
-*   **[TBD]** State consistency of "Forced Possession" (the Deep Possession mechanic above) between single-player and multiplayer.
-*   **[TBD]** Microphone decibel detection permission compatibility across mobile OSes (iOS / Android / PC).
-*   *(Note: All [TBD] items have preliminary internal plans; details withheld due to tech-stack limitations.)*
+| # | Item | Note |
+| :---: | :--- | :--- |
+| 1 | **Multi-entity same-tick crush judgment** | Performance cost of group repulsion untested |
+| 2 | **Per-block shell HP sync** | Network consistency of fractured blocks in multiplayer |
+| 3 | **Clash priority values** | Balance point of simultaneous decay needs live validation |
+| 4 | **Displacement hitboxes** | Clipping and snagging on complex terrain |
+| 5 | **Large-domain TPS** | Server load at the moment of expansion |
+| 6 | **Shader compatibility** | Custom particles and translucency under shader packs |
+
+> All TBD items have preliminary internal plans; details are withheld until the stack is fully in place.
 
 ---
 
 ## 📢 8. Disclaimer & Feedback
 
-1.  **Performance Principle**: Server performance is prioritized. If TPS constraints are hit, degraded rendering or async scheduling will be used — server stability is never sacrificed.
-2.  **Numeric Disclaimer**: All mechanics mentioned are initial design frameworks. Actual performance requires dynamic balancing on a test server once the codebase is implemented.
-3.  **Copyright**: This is a personal-learning and open-source technical exchange project. Contains no unauthorized third-party copyright art assets. Document licensed under CC BY-NC-SA 4.0.
-4.  **Feedback Channel**: Technical suggestions welcome via Issues. Unreasonable requests disconnected from the low-level framework are not accepted.
+1. **Performance First**: Server stability is never sacrificed. When TPS limits are hit, degraded rendering or async scheduling is used.
+2. **Numeric Disclaimer**: All mechanics here are a design framework. Real behavior requires dynamic balancing on a test server once implemented.
+3. **Copyright**: A personal learning and open-source technical exchange project. **No unauthorized third-party copyrighted art assets are included.** Document licensed under CC BY-NC-SA 4.0. Mechanics are described with generic terms; no character names, signature-technique names, or plot content from any specific work appear here.
+4. **Feedback**: Technical suggestions welcome via Issues. Requests disconnected from the underlying framework are not accepted.
