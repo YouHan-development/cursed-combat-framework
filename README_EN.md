@@ -48,7 +48,7 @@ Make Minecraft melee combat stop being "swing at air, subtract a fixed number" �
 
 | Version | Change Summary | Design Status | Code Status |
 | :--- | :--- | :--- | :--- |
-| **v2.0.0-Public** | Added: six-tier grade system with cross-tier durability; Infinite Approach Field (layered deceleration / repulsion mode / phase crush); destructible domain shell; three-channel damage pipeline. Project status changed to "Code Started". | Locked | **Logic layer in progress** |
+| **v2.0.0-Public** | Added: six-tier grade system with cross-tier durability; Infinite Approach Field (layered deceleration / repulsion mode / phase crush); destructible domain shell; damage kinds and the resolution pipeline. Project status changed to "Code Started". | Locked | **Logic layer in progress** |
 | **v1.1.0-Public** | Introduced Binding Vows, party/alliance system, body-cultivation attack-speed growth; reworked Overload judgment; fully desensitized. | Locked | Not started |
 | **v0.6.3-Fix** | Fixed document consistency; completed protection rules and boundary conditions. | Designed | Not started |
 | **v0.1.0** | Established base damage and energy-efficiency framework. | To be validated | Not started |
@@ -72,21 +72,29 @@ Make Minecraft melee combat stop being "swing at air, subtract a fixed number" �
 
 > Damage-side handling is a separate mechanic (see 3.7): the suppressed side's technique damage is cut, while its melee crit chance rises sharply.
 
-### 3.2 Three Damage Channels and the Resolution Pipeline `[New in v2.0]`
+### 3.2 Damage Kinds and the Resolution Pipeline `[New in v2.0]`
 
-**Every instance of damage resolves through exactly one of three channels:**
+**One hit can produce two numbers at once, and they take completely different paths:**
 
-| Channel | Deducts From | Overflow |
+| Kind | Path | Overflow |
 | :--- | :--- | :--- |
-| **Shield Channel** | Shield only | **Discarded**, never converted to HP |
-| **Body Channel (True Damage)** | HP only | Applied in full |
-| **Standard Channel** | Shield first, remainder to HP | **Converted** to HP damage |
+| **Regular damage** | Energy Shield → Special Artifact Shield → Body | On shield break **×10%, capped at 500 per hit**; the rest evaporates |
+| **True damage** | **Bypasses both shields**, straight to Body | Applied in full |
 
 **Pipeline (public order):**
 
 ```
-Hit Validity → Energy Efficiency → Additive Modifiers → Channel Split → Clamp → Return Result
+Hit Validity → Mitigation → Shield Chain → True Damage → Heal (next tick) → Near-Death → Death
 ```
+
+**Mitigation order is fixed:** Adaptation → Suppression → Binding Vows
+
+**Two rules that cannot be reversed:**
+
+| # | Rule | Why |
+| :---: | :--- | :--- |
+| 1 | **Mitigation before shields** | Mitigating then deducting is not the same as deducting then mitigating |
+| 2 | **Shield damage first, true damage after** | With two numbers on one hit, order decides whether true damage still eats mitigation |
 
 > **Grade does not enter the damage pipeline** — it only affects domain durability (see 3.1).
 
@@ -189,7 +197,7 @@ Hit Validity → Energy Efficiency → Additive Modifiers → Channel Split → 
 
 | Item | Rule |
 | :--- | :--- |
-| **True damage** | High-cost techniques carry shield-piercing true damage (Body channel) |
+| **True damage** | High-cost techniques carry shield-piercing true damage (skips both shields) |
 | **Chant wind-up** | High-tier techniques require long chanting; movement drops sharply, non-true damage reduced |
 | **Interrupt** | Excessive true damage interrupts the chant and forfeits part of the cost |
 | **Binding Vows** | Deliberately expose weaknesses for numeric burst; stackable; forced cancellation permanently deducts ceilings |
@@ -245,7 +253,7 @@ Hit Validity → Energy Efficiency → Additive Modifiers → Channel Split → 
 | English | 中文 | Definition |
 | :--- | :--- | :--- |
 | **Cross-tier Durability** | 跨级耐久 | Fixed multiplier on the higher-grade side's domain durability (shell and pool) in a cross-tier duel. |
-| **Damage Channel** | 伤害通道 | Where an instance of damage resolves: Shield / Body / Standard. |
+| **Damage Kind** | 伤害类型 | The path an instance of damage takes: Regular (both shields) or True (skips shields). |
 | **Infinite Approach Field** | 无限逼近场 | Close-range absolute defense: non-sure-hit damage is invalid; speed falls as distance closes. |
 | **Layered Deceleration** | 分层减速 | Distance-banded rule reducing entity and projectile speed. |
 | **Phase Crush** | 相位挤压 | True damage triggered when repulsion pins a target against solid blocks. |
