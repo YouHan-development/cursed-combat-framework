@@ -48,7 +48,7 @@ Make Minecraft melee combat stop being "swing at air, subtract a fixed number" �
 
 | Version | Change Summary | Design Status | Code Status |
 | :--- | :--- | :--- | :--- |
-| **v2.0.0-Public** | Added: six-tier grade system with cross-tier suppression; Infinite Approach Field (layered deceleration / repulsion mode / phase crush); destructible domain shell; three-channel damage pipeline. Project status changed to "Code Started". | Locked | **Logic layer in progress** |
+| **v2.0.0-Public** | Added: six-tier grade system with cross-tier durability; Infinite Approach Field (layered deceleration / repulsion mode / phase crush); destructible domain shell; three-channel damage pipeline. Project status changed to "Code Started". | Locked | **Logic layer in progress** |
 | **v1.1.0-Public** | Introduced Binding Vows, party/alliance system, body-cultivation attack-speed growth; reworked Overload judgment; fully desensitized. | Locked | Not started |
 | **v0.6.3-Fix** | Fixed document consistency; completed protection rules and boundary conditions. | Designed | Not started |
 | **v0.1.0** | Established base damage and energy-efficiency framework. | To be validated | Not started |
@@ -85,8 +85,10 @@ Make Minecraft melee combat stop being "swing at air, subtract a fixed number" �
 **Pipeline (public order):**
 
 ```
-Hit Validity → Grade Multiplier → Energy Efficiency → Additive Modifiers → Channel Split → Clamp → Return Result
+Hit Validity → Energy Efficiency → Additive Modifiers → Channel Split → Clamp → Return Result
 ```
+
+> **Grade does not enter the damage pipeline** — it only affects domain durability (see 3.1).
 
 **Three non-negotiable principles:**
 
