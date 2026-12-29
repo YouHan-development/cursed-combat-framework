@@ -34,8 +34,8 @@ The whitepaper describes public design goals and development status. It is not a
 
 ## Media & Updates
 
-- **Bilibili:** 佑寒_咒回模组开发
-- **X (Twitter):** Cursed Combat
+- **Bilibili:** [佑寒_咒回模组开发](https://b23.tv/KJHO0yX)
+- **X (Twitter):** [@mc_YouHan](https://x.com/mc_YouHan)
 - **Developer:** [YouHan-development](https://github.com/YouHan-development)
 
 ## Project Vision
