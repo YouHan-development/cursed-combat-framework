@@ -1,209 +1,209 @@
-# Cursed Combat · Core Combat System Design White Paper
+# 咒力战斗 Cursed Combat · 核心战斗系统设计白皮书
 
-> **Document type:** Public design white paper, not a complete implementation specification.  
-> **Project status:** Core framework established; engine integration, in-game testing and ongoing iteration are underway.  
-> **Engine / Platform:** Minecraft Forge 1.20.1 / Java 17  
-> **Document version:** v3.0.0-Public (2026-12-29, revision draft)  
-> **Document license:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
-> **Code license:** Pending formal release and determination.
+> **文档性质**：公开设计白皮书，非完整实现规格。  
+> **项目状态**：核心框架确立，已进入引擎接入、实机测试与持续迭代阶段。  
+> **引擎 / 平台**：Minecraft Forge 1.20.1 / Java 17  
+> **文档版本**：v3.0.0-Public（2026-12-29，修订稿）  
+> **文档协议**：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+> **代码协议**：尚未正式发布，待定。
 
-This document uses generic terminology such as domains, techniques, binding vows and amplification. It does not disclose character names, proprietary technique names or plot details from specific works. The project seeks to capture the combat logic of the genre through independently designed numerical systems, rules and implementations in Minecraft. Third-party assets must be used in accordance with applicable permissions.
+本文采用领域、术式、束缚、展延等类型化术语，不公开具体作品的角色名、术式专有名或剧情内容。项目追求同类题材的战斗逻辑还原，并以自主设计的数值、规则与实现构建 Minecraft 中的战斗体验。第三方素材的使用须符合相应授权要求。
 
-This document describes the structure of mechanics without disclosing complete numerical parameters, formulas or unpublished implementation details. The internal Master Balance Specification is the sole authoritative source for numerical decisions. An approved design is not necessarily implemented, and an implementation is not necessarily fully validated.
+本文只描述机制形状，不公开完整数值、公式或未公开实现细节。内部《数值总表》是唯一数值裁定来源。设计已确认不代表代码已完成，实装不代表已通过全部验收。
 
 ---
 
-## 1. Vision and Design Pillars
+## 1. 愿景与设计支柱
 
-Transform Minecraft combat from sword swings, health deductions and skill animations into spatial engagements shaped by distance, hit validation, costs and counterplay. Powerful opponents should feel genuinely intimidating, while evenly matched opponents must find openings through judgment, resource management and risk-taking.
+让 Minecraft 的战斗不再只是挥剑、扣血与技能动画，而成为有距离、有判定、有代价、有反制的空间博弈。强者的压迫感应当真实存在，而实力接近的对手则需要通过判断、资源管理与风险承担寻找破局机会。
 
-| Pillar | Design intent |
+| 支柱 | 设计含义 |
 | --- | --- |
-| Risk for damage | High output requires costs such as chanting, resources, exposure or binding vows |
-| Energy defines tempo | Energy reserves shape choices between offense, defense and recovery |
-| Space defines rules | Distance, trajectories, collisions and domain boundaries directly affect combat outcomes |
-| Mechanics before effects | Techniques are distinguished first by their mechanics, then by their visuals |
-| States must be perceptible | Sound, visuals and movement communicate combat states beyond numerical displays |
-| Rich presentation, restrained computation | Visual scale need not be proportional to computational cost |
-| The world does not revolve around the player | The planned world has independent timelines and autonomous actors |
+| 风险换伤害 | 高输出需要承担吟唱、资源、暴露或束缚等代价 |
+| 能量即节奏 | 能量池决定进攻、防御与恢复之间的选择 |
+| 空间即规则 | 距离、弹道、碰撞与领域边界直接影响战斗结果 |
+| 规则优先于特效 | 术式首先因机制而不同，其次才因视觉而不同 |
+| 状态必须能够被感知 | 通过声音、视觉与动作传达战斗状态，而非只依赖面板 |
+| 表现复杂，计算克制 | 视觉规模不必与底层计算成本成正比 |
+| 世界不围绕玩家运转 | 长期规划中的世界拥有独立时间线与行动主体 |
 
-### 1.1 Designs We Explicitly Reject
+### 1.1 明确拒绝的设计
 
-- Replacing meaningful balance design with global damage caps; local limits and protection rules may still exist.
-- Reducing evenly matched combat to unavoidable first-strike kills, without erasing legitimate differences in power between tiers.
-- Reducing techniques to stationary animations, unconditional hits or particle spam.
-- Disconnecting rank titles from actual attributes and combat capabilities.
+- 用全局限伤替代真正的平衡设计；局部机制上限与保护规则仍可存在。
+- 将同级对抗退化为无反制的先手互秒；不抹平合理的跨级实力差。
+- 将术式简化为站桩动画、无条件命中或单纯粒子堆叠。
+- 让等级称号脱离实际属性与战斗能力。
 
-## 2. Revision History
+## 2. 版本修订记录
 
-| Version | Summary |
+| 版本 | 更新摘要 |
 | --- | --- |
-| v3.0.0-Public | Reworked public design philosophy, combat states, spatial technique mechanics, feedback and performance architecture; updated progress and roadmap |
-| v2.0.0-Public | Six-tier ranking, cross-tier durability, Infinite Approach Field, destructible domain shells and damage pipeline |
-| v1.1.0-Public | Binding vows, factions, melee attack-speed progression and overload gameplay |
-| v0.6.3-Fix | Documentation consistency, protection mechanics and boundary conditions |
-| v0.1.0 | Fundamental damage and energy-efficiency framework |
+| v3.0.0-Public | 重构公开设计理念、战斗状态、术式空间机制、反馈与性能架构；更新项目进度与路线图 |
+| v2.0.0-Public | 六档等级、跨级耐久、无限逼近场、可破坏领域外壳与伤害管线 |
+| v1.1.0-Public | 束缚、阵营、体术攻速成长与过载博弈 |
+| v0.6.3-Fix | 文档一致性、保护机制与边界规则 |
+| v0.1.0 | 基础伤害与能量效率框架 |
 
-White paper versions are independent of playable mod versions. Internal rules continue to evolve; the term “design freeze” no longer implies that every mechanic is permanently fixed.
+白皮书版本与模组运行版本相互独立。内部规则持续迭代，不再以“设计封板”表示所有机制永久冻结。
 
-## 3. Core Combat Systems
+## 3. 核心战斗系统
 
-### 3.1 Ranking and Cross-Tier Combat
+### 3.1 等级与跨级对抗
 
-Rank is determined by actual attributes and capabilities rather than titles alone. The six-tier framework establishes combat expectations. Cross-tier domain durability receives a fixed multiplier that does not compound indefinitely with the rank gap; multiplayer evaluation follows the highest opposing rank. Domain durability, technique suppression and melee compensation are handled separately rather than treating rank as a universal damage multiplier.
+等级由实际属性与能力判定，而非单纯称号。六档等级框架用于建立战斗预期。跨级领域耐久存在固定倍率差异，不随级差无限叠乘；多人判定遵循对手最高等级口径。领域耐久、术式压制与体术补偿分别处理，不将等级直接当作所有伤害的统一倍率。
 
-### 3.2 Damage Layers and Resource Cycles
+### 3.2 伤害层级与资源循环
 
-Conventional damage passes through the shield chain, while true damage follows an independent path to the target's health. Damage mitigation, shields, true damage, healing and death checks follow a unified resolution order. Shield-break overflow protection prevents unreasonable damage spikes when a shield shatters.
+常规伤害经过护盾链，真实伤害按独立路径作用于本体。减伤、护盾、真伤、治疗与死亡判定遵循统一结算顺序；破盾溢出保护用于避免护盾碎裂瞬间产生不合理的伤害跳变。
 
-Damage calculation is separated from state mutation. Techniques share a core resolution framework while retaining their own hit conditions, damage patterns and defensive interactions.
+伤害计算与状态修改分离。不同术式共享核心结算框架，但保留各自的命中条件、伤害形态与防御交互。
 
-Cursed energy reserves, output efficiency, shield recovery, exhaustion and healing form a resource cycle. Recovery does not guarantee unlimited endurance; players must balance offense, healing, defense and their ability to continue fighting.
+咒力储量、输出效率、护盾恢复、疲弱与治疗共同形成资源循环。恢复能力不是无限续航的保证；玩家必须权衡输出、治疗、防御与后续战斗能力。
 
-### 3.3 Infinite Approach Field and Repulsion Mode
+### 3.3 无限逼近场与斥力模式
 
-Absolute defense is not fundamentally about reducing damage, but preventing attacks that fail the required conditions from registering. Distance-based layered deceleration represents the approach process and cannot replace actual defensive validation.
+绝对防御的核心不是降低伤害，而是使不满足条件的攻击无法成立。距离分层减速用于表现逼近过程，不能代替实际防御判定。
 
-The defensive field has resource costs, switching windows and counterplay. Repulsion mode changes the defensive configuration in exchange for spatial control; pushing a target against solid blocks may cause Phase Crush. Amplification and domain-related rules provide counterplay. Specific conditions follow the internal specification.
+防御场存在资源消耗、切换窗口与反制手段。斥力模式以空间控制换取防御形态变化；目标被推向实体方块时可产生相位挤压。展延与领域相关规则提供反制路径。具体适用条件以内部裁定为准。
 
-### 3.4 Domain Expansion, Burnout and Shells
+### 3.4 领域展开、熔断与外壳
 
-Domains alter combat conditions through independent spatial rules. Innate techniques and domain-derived techniques must be distinguished rather than applying a blanket rule that disables every technique. Burnout after a domain ends, and the risks associated with repairing it, create important combat windows.
+领域通过独立空间规则改变战斗条件。领域内的生得术式与领域衍生术式必须区分，不再采用所有术式一律失效的简化规则。领域结束后的熔断及其修复风险是重要的战斗窗口。
 
-Domain shells have independent per-block durability, breaches and restoration mechanics; occupying a breach can affect restoration. Shell-block durability and the domain's overall durability pool are separate paths, not a single health value. External attacks, internal combat and the caster's condition provide different ways to break a domain.
+领域外壳具有独立的逐块耐久、缺口与恢复机制；占据缺口可影响恢复。外壳方块耐久与领域总池是独立路径，不能将两者混作同一生命值。外部攻击、内部交战与施术者状态构成不同的破域途径。
 
-### 3.5 Domain Clashes and Counterplay
+### 3.5 领域对抗与反制
 
-Overlapping domains involve spatial ownership, consumption, decay and priority, not merely overlapping visual effects. A clash should convey the struggle for control over the governing rules. Simple Domain and Domain Amplification offer distinct defensive and neutralization options, with specific exemptions defined by each mechanic.
+领域重叠不仅是视觉叠加，而涉及空间归属、消耗、衰减与优先级。对抗应呈现双方争夺规则主导权的过程。简易领域与领域展延提供不同的防御及中和手段，具体豁免范围由各机制独立定义。
 
-Full domain clashes still require phased implementation and multiplayer validation. A functioning individual domain does not establish that the clash system is complete.
+完整领域对抗仍需分阶段实现与多人验证，不将单个领域已可运行等同于对抗系统完成。
 
-### 3.6 Melee Combat, Critical Hits, Zone State and Progression
+### 3.6 体术、暴击、心流与成长
 
-Melee critical hits are significant combat events, not resources that can be reliably farmed from weak targets. Probability guarantees remain available against opponents of equal or greater rank; attacking substantially weaker targets restricts the trigger probability and removes the guarantee. Zone State and consecutive hits shape short-term combat tempo, while permanent progression is subject to a character-wide cap.
+体术暴击是战斗中的关键事件，而非刷取低级目标即可稳定获得的资源。对同级或更强目标保留概率保障；攻击明显弱于自身的目标时限制触发概率并取消保底。心流与连击形成短期战斗节奏，永久成长则受到角色级上限约束。
 
-Training, critical hits and other progression sources should share a common growth budget, preventing independent stacking across techniques from destabilizing balance. Attack speed, movement, target locking and action windows collectively define the scope of melee play.
+训练、暴击及其他成长来源应遵循统一的成长预算，避免每个术式独立叠加导致数值失控。攻速、位移、锁定及动作窗口共同决定体术的操作空间。
 
-### 3.7 Spatial Behavior of Techniques
+### 3.7 术式的空间行为
 
-Techniques are not interchangeable ranged damage buttons. Each has its own trajectory, tracking conditions, area of effect, duration and control options.
+术式不是统一的远程伤害按钮。不同术式拥有各自的飞行轨迹、追踪条件、作用范围、持续时间与控制方式。
 
-| Type | Design characteristics |
+| 类型 | 设计特征 |
 | --- | --- |
-| Cutting | Actual trajectories and local tracking; high speed does not imply a guaranteed hit; some attacks may remain difficult to see |
-| Marking | Melee combat establishes a target mark, which a subsequent technique consumes to track under specified conditions |
-| Attraction | Can travel, stop on command and remain active; attraction and periodic damage are handled independently |
-| Repulsive burst | Can be detonated manually during flight and retains distinct attack forms |
-| Composite ultimate | Emphasizes preparation, chanting, movement and fusion, with trade-offs between output and opportunities to land a hit |
+| 切割型 | 真实弹道与局部追踪，不将高速等同于必中；部分攻击可保持低可见性 |
+| 标记型 | 通过体术建立目标标记，后续术式消耗标记并按条件追踪 |
+| 吸引型 | 可飞行、主动停止并持续作用；牵引与周期伤害独立处理 |
+| 斥力爆发型 | 可在飞行过程中主动引爆，并保留不同攻击形态 |
+| 复合奥义型 | 强调准备、吟唱、动作与融合过程，输出与命中机会存在权衡 |
 
-These are design frameworks, not a claim that every mechanic is implemented. Ordinary techniques do not automatically acquire guaranteed-hit properties through tracking.
+以上为设计框架，并非全部已实装。普通术式不因具有追踪能力而自动获得必中属性。
 
-### 3.8 Binding Vows and Risk-Taking
+### 3.8 束缚与风险承担
 
-Binding vows exchange explicit costs for specific benefits. Revealing technique information, restricting attack targets, giving up team membership or extending chanting can all create risks. Vows should not become permanent, cost-free damage bonuses; cancellation and stacking must follow established rules.
+束缚通过明确代价换取特定收益。公开术式信息、限制攻击目标、放弃组队或延长吟唱均可构成风险来源。束缚不应成为无代价的常驻增伤按钮，取消与叠加须遵循既定规则。
 
-### 3.9 Factions and Multiplayer
+### 3.9 阵营与多人
 
-Factions and character types have independent relationships. Friendly fire, domain overlap and team restrictions follow their respective rules. Authoritative validation, network synchronization and fairness in multiplayer require dedicated testing; single-player performance cannot establish server capacity.
+不同阵营与角色类型具有独立关系；友伤、领域重叠及组队限制按具体规则处理。多人环境中的权威判定、网络同步和公平性仍需专项测试，不以单人表现推断服务器承载能力。
 
-## 4. Combat States and Immersive Feedback
+## 4. 战斗状态与沉浸式反馈
 
-| State | Design purpose |
+| 状态 | 设计作用 |
 | --- | --- |
-| Zone State | A short-term combat state associated with critical hits, supported by audiovisual feedback |
-| Exhaustion | Recovery or defensive pressure following substantial resource consumption |
-| Burnout | A window restricting innate techniques and subsequent domain expansion |
-| Brain injury / Overload | Risks of forced repair and excessive strain, affecting subsequent combat capability |
-| Shield-break protection | Controls damage overflow when a shield shatters |
-| Binding vows | Contractual states exchanging restrictions for benefits |
-| Domain / Amplification | Persistent states governing spatial rules and defensive interactions |
-| Stagger | Brief action restrictions caused by specific resource or combat events |
+| 心流 | 暴击相关的短期战斗状态，配合视觉与声音反馈 |
+| 疲弱 | 高资源消耗后的恢复或防御压力 |
+| 熔断 | 限制生得术式及再次展开领域的窗口 |
+| 脑伤 / 过载 | 强行修复与超负荷行为的风险，影响后续战斗能力 |
+| 破盾保护 | 控制护盾碎裂后的伤害溢出 |
+| 束缚 | 以限制换取收益的契约状态 |
+| 领域 / 展延 | 空间规则与防御交互的持续状态 |
+| 硬直 | 特定资源或战斗事件造成的短暂行动限制 |
 
-State stacking, priorities and recovery modifiers follow the internal Master Balance Specification.
+状态之间的叠加、优先级与恢复修正以内部数值总表为准。
 
-### 4.1 Dynamic Combat Interface
+### 4.1 动态战斗界面
 
-Normal and combat interfaces use different information densities. The cursed energy bar has an individual color and flame effects that respond to recent combat consumption. Shield and health information is displayed according to combat context. Status icons follow a consistent layout to avoid obstructing essential controls.
+常态界面与战斗界面采用不同信息密度。咒力条具有个体颜色与随近期战斗消耗变化的火焰表现；护盾与生命信息按战斗情境展示。状态图标统一安排，避免遮挡核心操作区域。
 
-Zone State is communicated through changes in ambient audio, emphasized combat sounds, a glowing cursed energy bar and brief screen-edge patterns, rather than text notifications alone.
+心流通过环境音变化、战斗声音突出、咒力条发光与短暂屏幕纹路传达，而不只依赖文字提示。
 
-### 4.2 Intimidation Feedback (Planned)
+### 4.2 压迫感反馈（设计规划）
 
-When powerful opponents approach, distance and differences in strength trigger staged feedback. Ambient audio suppression, heartbeat, breathing and screen-edge changes convey threats. Multiple threats do not simply stack; feedback prioritizes the strongest opponent and uses cooldowns to prevent continuous disruption. This system still requires implementation and experiential validation.
+强者接近时，距离与实力差触发分阶段反馈。环境音抽空、心跳、呼吸与屏幕边缘变化用于表现威胁；多个威胁不简单叠加，优先反馈最强者，并设置冷却避免持续干扰。该系统仍需实装及体验验证。
 
-## 5. Performance and Visual Architecture
+## 5. 性能与视觉架构
 
-### 5.1 Separating Terrain Destruction from Visual Effects
+### 5.1 地形破坏与视觉分离
 
-Attraction techniques process terrain directly according to range and attraction checks, without calculating individual block hardness, health or transformation chains. Repulsive burst techniques reuse direct removal while retaining explosion smoke and sound. Terrain processing rules for composite ultimates remain independent.
+吸引型术式采用范围与吸引判定直接处理地形，不再逐块计算硬度、生命值与形态链。斥力爆发型术式复用直接清除机制，保留爆炸烟尘与音效。复合奥义的地形处理规则独立保留。
 
-Attracted debris consists of client-side visual objects sampled from the actual number of destroyed blocks. Quality settings limit concurrent active objects; debris is removed upon reaching the core, and excess objects are not queued. Visual debris does not participate in collision or damage calculations. These changes have been approved but await implementation and performance validation.
+吸入碎块采用纯客户端视觉对象，按实际破坏数量抽样生成，并按画质限制同时活动数量；抵达主体后销毁，不积压超限对象。视觉碎块不参与碰撞与伤害计算。上述重构已裁定，尚待代码实装与性能验收。
 
-### 5.2 Rendering and Compatibility
+### 5.2 渲染与兼容
 
-Core technique visuals use voxel or pixel-like aesthetics, supported by particles consistent with vanilla Minecraft. Priorities include controlling active object counts, batched rendering and reducing repeated scanning costs. Client-side quality settings should not alter server-side combat outcomes.
+核心术式采用具有体素或像素质感的主视觉，外围使用与原版风格协调的粒子。优先控制活动对象数量、批量渲染与重复扫描成本。客户端画质调整不应改变服务端战斗结果。
 
-### 5.3 Performance Validation
+### 5.3 性能验收
 
-Distinguish client FPS, frame times and server TPS. Test airborne, surface, underground, high-entity-density and multiplayer scenarios separately. Peak FPS cannot substitute for minimum FPS or stutter duration, and single-player tests cannot substitute for multiplayer synchronization validation.
+区分客户端 FPS、帧时间与服务端 TPS；分别测试天空、地面、地下、高密度实体及多人场景。不能以最高帧率代替最低帧率或卡顿持续时间，也不能以单人测试代替多人同步验收。
 
-## 6. World, NPCs and Story (Long-Term Plans)
+## 6. 世界、NPC与剧情（长期规划）
 
-City construction will proceed in stages, prioritizing the density and quality of explorable areas rather than map size alone. Ordinary NPCs are scheduled according to their active range, while interactive NPCs use reusable behavior templates.
+城市建设按阶段推进，优先保证可探索区域的密度与体验，而非单纯追求地图面积。普通NPC按活动范围调度，交互NPC使用可复用的行为模板。
 
-Combat AI should account for distance, resources, counterplay windows and technique selection rather than randomly casting abilities whenever cooldowns expire. Main story events follow independent timelines and can progress in the player's absence; side quests allow players to participate and alter local outcomes.
+战斗AI应理解距离、资源、反制窗口与术式选择，而非仅按冷却随机释放技能。主线事件拥有独立时间线，玩家缺席时仍可推进；支线允许玩家参与并改变局部结果。
 
-These are plans, not delivered city, story or AI features. Specific map sizes and server capacity will be determined through testing.
+上述内容属于规划，不代表已交付的城市、剧情或AI功能。具体地图规模与服务器容量将在测试后确定。
 
-## 7. Development Status and Roadmap
+## 7. 开发状态与路线图
 
-| Module | Current public status |
+| 模块 | 当前公开状态 |
 | --- | --- |
-| Core logic and engine integration | In-game development and testing underway |
-| Selected techniques and domain visuals | Playable content exists; fixes and optimization continue |
-| Cursed energy, shields and combat UI | Implementations and interim validation exist; iteration continues |
-| Zone State, recovery and other foundational states | Phased implementation and validation |
-| Latest terrain and debris rework | Approved; implementation and validation pending |
-| Full domain clashes, action systems and advanced AI | Not yet complete as a whole |
-| Cities and story | Planning and preliminary validation |
+| 基础逻辑与引擎接入 | 已进入实机开发与测试 |
+| 部分术式与领域表现 | 已有可运行内容，持续修复与优化 |
+| 咒力、护盾及战斗UI | 已有实现与阶段性验收，仍在迭代 |
+| 心流、恢复及其他底层状态 | 分阶段实现与验证 |
+| 最新术式地形及碎块重构 | 已裁定，待实装验收 |
+| 完整领域对抗、动作与高级AI | 尚未整体完成 |
+| 城市与剧情 | 规划及前期验证 |
 
-| Milestone | Objective |
+| 里程碑 | 目标 |
 | --- | --- |
-| 0.5 | Prioritize core mechanics and performance to establish a more stable playable foundation |
-| 0.7 | Complete the core combat framework, representative techniques and domain mechanics for a playable milestone |
-| 1.0 | Advance story and world content once core combat is stable, fulfilling the objectives of the formal release |
+| 0.5 | 优先完善核心机制与性能，形成更稳定的可玩基础 |
+| 0.7 | 完成核心战斗框架、代表性术式与领域机制，形成阶段性可玩版本 |
+| 1.0 | 在核心战斗稳定后推进剧情与世界内容，完成正式版本目标 |
 
-No unverified release dates are promised. Milestones are evaluated through actual validation rather than documentation completion or commit counts.
+不承诺未经验证的具体发布日期。里程碑以实际验收结果为准，而非以文档完成或代码提交数量衡量。
 
-## 8. Glossary
+## 8. 术语表
 
-| Term | Definition |
-| --- | --- |
-| Cross-tier Durability | Independent effect of rank differences on domain durability |
-| Infinite Approach Field | Defense that prevents attacks from registering through spatial validation |
-| Phase Crush | Crushing damage produced by repulsion against solid terrain |
-| Domain Shell | Spatial boundary with independent durability and restoration mechanics |
-| Zone State | Short-term combat state associated with critical hits |
-| PRD (Pseudo-Random Distribution) | Mechanism limiting extreme random outcomes under applicable conditions |
-| Burnout | State restricting technique usage |
-| Overload | Risk of excessive strain caused by forced repair and similar actions |
-| Binding Vows | Contracts exchanging explicit restrictions for benefits |
-| Domain Amplification | Sustained resource expenditure for specific neutralization or defensive effects |
-| Visual Debris | Client-side visual objects that do not participate in actual damage or collision |
+| 术语 | 英文对照 | 含义 |
+| --- | --- | --- |
+| 跨级耐久 | Cross-tier Durability | 等级差对领域耐久的独立影响 |
+| 无限逼近场 | Infinite Approach Field | 通过空间判定阻止攻击成立的防御机制 |
+| 相位挤压 | Phase Crush | 斥力与实体地形共同产生的挤压伤害 |
+| 领域外壳 | Domain Shell | 具有独立耐久与恢复机制的空间边界 |
+| 心流 | Zone State | 暴击相关的短期战斗状态 |
+| 伪随机保底 | PRD | 在适用条件下限制极端随机结果的机制 |
+| 熔断 | Burnout | 术式使用受到限制的状态 |
+| 过载 | Overload | 强行修复等行为造成的超负荷风险 |
+| 束缚 | Binding Vows | 以明确限制换取收益的契约 |
+| 领域展延 | Domain Amplification | 持续消耗以实现特定中和或防御的手段 |
+| 视觉碎块 | Visual Debris | 不参与实际伤害和碰撞的客户端表现对象 |
 
-## 9. Known Issues and Items Requiring Validation
+## 9. 已知问题与待验证项
 
-- Frame times, queue throughput and server load for large-area techniques underground and in dense terrain.
-- Multiplayer synchronization of individual shell-block states, breach restoration and clash priorities.
-- Movement collisions, crushing and projectile validation in complex terrain.
-- Consistency of resolution and recovery rules when multiple states are active simultaneously.
-- Compatibility of custom particles and transparent rendering with shader environments.
-- Advanced AI combat decisions, city NPC scheduling and long-term world-state maintenance.
+- 大范围术式在地下及高密度地形中的帧时间、队列吞吐与服务端压力。
+- 领域外壳逐块状态的多人同步、缺口恢复与对抗优先级。
+- 复杂地形下的位移碰撞、挤压及投射物判定。
+- 多种状态同时生效时的结算一致性与恢复规则。
+- 自定义粒子、透明渲染与光影环境兼容性。
+- 高级AI的战斗决策、城市NPC调度与长期世界状态维护。
 
-## 10. Statements and Feedback
+## 10. 声明与反馈
 
-This document describes public design goals and interim progress. It is neither a complete implementation specification nor a delivery commitment. The internal Master Balance Specification and actual validation records serve as the authorities for rule decisions and implementation verification, respectively.
+本文描述公开设计目标及阶段性进度，不构成完整实现规格或交付承诺。内部数值总表与实际验收记录分别用于规则裁定和实现验证。
 
-This document is licensed under CC BY-NC-SA 4.0; the code license will be determined upon formal release. The project claims no ownership of third-party works or their characters, names or assets. Asset permissions and distribution compliance must be reviewed before public release.
+文档采用 CC BY-NC-SA 4.0；代码许可待正式发布时确定。项目不主张对第三方作品及其角色、名称或素材拥有权利。素材授权与发布合规性须在公开发行前核查。
 
-Reproducible technical issues and suggestions concerning mechanics are welcome through [Issues](../../issues). Performance feedback should include device specifications, the running version, test scenario and logs whenever possible.
+欢迎通过 [Issues](../../issues) 提交可复现的技术问题与机制建议。性能反馈请尽可能附带设备配置、运行版本、场景及日志。
