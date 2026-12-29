@@ -1,62 +1,49 @@
-CURSED COMBAT
+# CURSED COMBAT
 
-Bring the world of Jujutsu Kaisen into Minecraft.
+**[English](README.md) | [简体中文](README_CN.md)**
 
-Cursed Combat is a Minecraft mod inspired by Jujutsu Kaisen, focused on immersive combat, faithfully recreated cursed techniques, intelligent NPC battles, and large-scale environmental destruction.
+### Bring the world of Jujutsu Kaisen into Minecraft.
 
-Our goal is to create more than a collection of flashy abilities. We want to bring the combat mechanics, tactical depth, and atmosphere of Jujutsu Kaisen into a living Minecraft world.
+Cursed Combat is a Minecraft mod inspired by *Jujutsu Kaisen*, focused on immersive combat, faithfully recreated cursed techniques, intelligent NPC battles, Domain Expansion, and large-scale environmental destruction.
 
-FEATURES
+Our goal is to create more than a collection of flashy abilities. We want to bring the combat mechanics, tactical depth, and atmosphere of the series into a living Minecraft world.
 
-⚔️ Cursed Techniques
+---
 
-Experience iconic cursed techniques, each with distinctive mechanics, visual effects, and combat behavior.
+## Features
 
-🧠 Intelligent NPC Combat
+- **Cursed Techniques** — Distinct mechanics, visual effects, and combat behavior for different techniques.
+- **Intelligent NPC Combat** — Opponents with different combat behaviors, tactical decisions, and abilities.
+- **Domain Expansion** — Domain barriers, spatial rules, and domain-related combat mechanics.
+- **Environmental Destruction** — Powerful techniques can reshape the battlefield.
+- **Performance-Focused Development** — Visual quality and combat complexity are developed alongside performance optimization.
 
-Fight against NPCs with different combat behaviors, tactical decisions, and unique abilities.
+## Development Status
 
-🌌 Domain Expansion
+Cursed Combat is under active development. Features, mechanics, visual effects, and performance are continuously being improved. Some features shown in development footage may change before release.
 
-Experience powerful Domain Expansions, domain barriers, and domain-related combat mechanics.
+**Platform:** Minecraft Forge 1.20.1 · Java 17
 
-💥 Environmental Destruction
+## Documentation
 
-Powerful techniques can reshape the battlefield through large-scale environmental destruction.
+- [English Whitepaper](WHITEPAPER.md)
+- [中文白皮书](WHITEPAPER_CN.md)
+- [中文项目介绍](README_CN.md)
 
-🎮 Performance-Focused Development
+The whitepaper describes public design goals and development status. It is not a complete implementation specification; please refer to in-game releases and validation notes for confirmed playable features.
 
-Visual quality and combat complexity are developed alongside performance optimization.
+## Media & Updates
 
-DEVELOPMENT STATUS
+- **Bilibili:** 佑寒_咒回模组开发
+- **X (Twitter):** Cursed Combat
+- **Developer:** [YouHan-development](https://github.com/YouHan-development)
 
-Cursed Combat is currently under active development.
+## Project Vision
 
-Features, mechanics, visual effects, and performance are continuously being improved.
+We aim to create a Jujutsu Kaisen-inspired Minecraft experience that combines faithful mechanics, engaging combat, intelligent opponents, and a living world.
 
-Some features shown in development footage may change before release.
+**This is not just about adding more abilities. It is about bringing the world of Jujutsu Kaisen to life.**
 
-MEDIA
+---
 
-Gameplay footage and development updates:
-
-Bilibili: 佑寒_咒回模组开发
-
-X (Twitter): Cursed Combat
-
-GitHub: YouHan-development
-
-DOCUMENTATION
-
-English Whitepaper
-
-中文白皮书
-
-PROJECT GOAL
-
-Our vision is to create a Jujutsu Kaisen experience in Minecraft that combines faithful mechanics, engaging combat, intelligent opponents, and a living world.
-
-This is not just about adding more abilities. It is about bringing the world of Jujutsu Kaisen to life.
-
-Developed by YouHan | Cursed Combat
-
+*Developed by YouHan · Cursed Combat*
