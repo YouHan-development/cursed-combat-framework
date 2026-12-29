@@ -34,8 +34,8 @@ Cursed Combat 目前仍处于积极开发阶段。术式、战斗机制、视觉
 
 ## 视频与动态
 
-- **Bilibili：** 佑寒_咒回模组开发
-- **X（Twitter）：** Cursed Combat
+- **Bilibili：** [佑寒_咒回模组开发](https://b23.tv/KJHO0yX)
+- **X（Twitter）：** [@mc_YouHan](https://x.com/mc_YouHan)
 - **开发者：** [YouHan-development](https://github.com/YouHan-development)
 
 ## 项目愿景
